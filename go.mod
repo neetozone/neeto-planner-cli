@@ -1,9 +1,9 @@
 module github.com/neetozone/neeto-planner-cli
 
-go 1.27.3
+go 1.27.5
 
 require (
-	github.com/neetozone/neeto-cli-commons/v2 v2.0.0
+	github.com/neetozone/neeto-cli-commons/v2 v2.0.1
 	github.com/spf13/cobra v1.10.2
 	github.com/spf13/pflag v1.0.9
 )
