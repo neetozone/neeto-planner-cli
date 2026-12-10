@@ -110,7 +110,7 @@ duplicate.
 <!-- neeto-cli-commons:prerequisites:start -->
 ## Prerequisites (development)
 
-- [Go](https://go.dev/dl/) 1.27.3+
+- [Go](https://go.dev/dl/) 1.27.5+
 - Access to a NeetoPlanner organization
 <!-- neeto-cli-commons:prerequisites:end -->
 
