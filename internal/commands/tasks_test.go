@@ -298,3 +298,31 @@ func TestTasksCreate_SendsEmptyTags(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestTasksDone_MarksTheTaskCompleted(t *testing.T) {
+	requests := 0
+	root, out := testTasksCommand(t, "done", func(w http.ResponseWriter, r *http.Request) {
+		requests++
+		if r.Method != http.MethodPut || r.URL.Path != "/api/external/v1/projects/project-sid/tasks/42" {
+			t.Errorf("unexpected request: %s %s", r.Method, r.URL.Path)
+		}
+		var body map[string]map[string]any
+		if err := json.UnmarshalRead(r.Body, &body); err != nil {
+			t.Errorf("decode body: %v", err)
+		}
+		if want := map[string]map[string]any{"task": {"completed": true}}; !reflect.DeepEqual(body, want) {
+			t.Errorf("body = %#v, want %#v", body, want)
+		}
+		_, _ = w.Write([]byte(`{"handle":42,"completed":true}`))
+	})
+	root.SetArgs([]string{"tasks", "done", "42", "--project", "project-sid", "--json"})
+	if err := root.Execute(); err != nil {
+		t.Fatal(err)
+	}
+	if requests != 1 {
+		t.Errorf("requests = %d, want 1", requests)
+	}
+	if !jsontext.Value(out.Bytes()).IsValid() {
+		t.Errorf("output is not JSON: %q", out.String())
+	}
+}
