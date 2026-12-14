@@ -10,13 +10,6 @@ import (
 
 const projectEnvVar = "NEETOPLANNER_PROJECT"
 
-func notImplemented(endpoint string) error {
-	return fmt.Errorf(
-		"Not implemented yet — waiting on %s.\nTrack progress at https://github.com/neetozone/neeto-planner-web/issues/12675",
-		endpoint,
-	)
-}
-
 func pickProject(flagValue, envValue, configValue string) (string, error) {
 	for _, candidate := range []string{flagValue, envValue, configValue} {
 		if candidate != "" {

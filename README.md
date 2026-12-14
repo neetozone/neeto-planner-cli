@@ -4,9 +4,7 @@ A command-line interface for NeetoPlanner. Manage projects, sections and tasks, 
 
 > **Status:** `login`, `logout`, `whoami`, `doctor`, `version`, `commands`,
 > `completion` and `setup` work. `projects list`, `sections list`, `sections show`,
-> `sections create`, and `tasks list/create/update` use the external API.
-> `tasks show` and `tasks done` remain stubs. Track
-> [neeto-planner-web#12675](https://github.com/neetozone/neeto-planner-web/issues/12675).
+> `sections create`, and `tasks list/show/create/update/done` use the external API.
 
 ## Command reference
 
