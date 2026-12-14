@@ -129,12 +129,10 @@ stderr. Common errors the agent should expect:
 
 ## Product-specific commands
 
-The resource commands are registered with their final names, flags and help
-text. `projects list`, `sections list`, `sections show`, `sections create`,
-`tasks list`, `tasks create`, `tasks update` and `config set default-project`
-call the API. `tasks show` and `tasks done` are not wired up yet — each exits
-non-zero with a message naming the endpoint it waits on. Do not treat those
-failures as bugs or try to work around them.
+`projects list`, `sections list`, `sections show`, `sections create`,
+`tasks list`, `tasks show`, `tasks create`, `tasks update` and `tasks done` call
+the API. `config set default-project` only changes the local per-subdomain
+config.
 
 ```
 neetoplanner projects list

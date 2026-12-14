@@ -299,6 +299,22 @@ func TestTasksCreate_SendsEmptyTags(t *testing.T) {
 	}
 }
 
+func TestTasksShow_GetsTheTaskByHandle(t *testing.T) {
+	root, out := testTasksCommand(t, "show", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet || r.URL.Path != "/api/external/v1/projects/project-sid/tasks/42" {
+			t.Errorf("unexpected request: %s %s", r.Method, r.URL.Path)
+		}
+		_, _ = w.Write([]byte(`{"handle":42,"name":"Ship it"}`))
+	})
+	root.SetArgs([]string{"tasks", "show", "42", "--project", "project-sid", "--quiet"})
+	if err := root.Execute(); err != nil {
+		t.Fatal(err)
+	}
+	if out.String() != `{"handle":42,"name":"Ship it"}`+"\n" {
+		t.Errorf("quiet output = %q, want the task", out.String())
+	}
+}
+
 func TestTasksDone_MarksTheTaskCompleted(t *testing.T) {
 	requests := 0
 	root, out := testTasksCommand(t, "done", func(w http.ResponseWriter, r *http.Request) {

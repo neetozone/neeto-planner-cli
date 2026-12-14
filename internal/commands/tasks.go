@@ -54,7 +54,27 @@ var tasksShowCmd = &cobra.Command{
 	Short: "Show a task",
 	Args:  cobra.ExactArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
-		return notImplemented("GET /tasks/:id")
+		c, err := getClient(cmd)
+		if err != nil {
+			return err
+		}
+		projectSid, err := resolveProject(cmd)
+		if err != nil {
+			return err
+		}
+
+		data, err := c.Get(fmt.Sprintf("/projects/%s/tasks/%s", projectSid, args[0]), nil)
+		if err != nil {
+			return err
+		}
+
+		breadcrumbs := []output.Breadcrumb{
+			{Label: "List tasks", Command: fmt.Sprintf("neetoplanner tasks list --project %s", projectSid)},
+			{Label: "Update task", Command: fmt.Sprintf("neetoplanner tasks update %s --title <title> --project %s", args[0], projectSid)},
+		}
+
+		printResource(data, breadcrumbs)
+		return nil
 	},
 }
 
@@ -198,6 +218,8 @@ func init() {
 	addVerboseFlag(tasksListCmd)
 	tasksListCmd.Flags().Bool("completed", false, "Show the completed tasks")
 	tasksListCmd.Flags().Bool("pending", false, "Show the pending tasks")
+
+	addProjectFlag(tasksShowCmd)
 
 	addProjectFlag(tasksCreateCmd)
 	addSectionFlag(tasksCreateCmd)

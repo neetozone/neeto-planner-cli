@@ -41,13 +41,3 @@ func TestPickProject_NoneSet(t *testing.T) {
 		t.Errorf("error should name the env var, got: %v", err)
 	}
 }
-
-func TestNotImplemented_NamesEndpointAndIssue(t *testing.T) {
-	err := notImplemented("GET /projects")
-	if !strings.Contains(err.Error(), "GET /projects") {
-		t.Errorf("error should name the endpoint, got: %v", err)
-	}
-	if !strings.Contains(err.Error(), "12675") {
-		t.Errorf("error should link the tracking issue, got: %v", err)
-	}
-}
