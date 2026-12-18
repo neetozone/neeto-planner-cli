@@ -130,8 +130,9 @@ stderr. Common errors the agent should expect:
 ## Product-specific commands
 
 `projects list`, `sections list`, `sections show`, `sections create`,
-`tasks list`, `tasks show`, `tasks create`, `tasks update` and `tasks done` call
-the API. `config set default-project` only changes the local per-subdomain
+`tasks list`, `tasks show`, `tasks create`, `tasks update`, `tasks done`,
+`messages list`, `messages show`, `messages create`, `messages update`,
+`messages comments list` and `messages comments create` call the API. `config set default-project` only changes the local per-subdomain
 config.
 
 ```
@@ -144,6 +145,12 @@ neetoplanner tasks show <id>
 neetoplanner tasks create "Ship it" [--project <p>] [--section <s>]
 neetoplanner tasks update <id> [--title ...]
 neetoplanner tasks done <id>
+neetoplanner messages list [--project <p>] [--board <b>]
+neetoplanner messages show <sid>
+neetoplanner messages create "Release notes" --body-file notes.html [--board <b>]
+neetoplanner messages update <sid> [--title ...] [--body ... --updated-at <t>]
+neetoplanner messages comments list <message-sid>
+neetoplanner messages comments create <message-sid> "Great work"
 neetoplanner config set default-project <p>
 ```
 
@@ -151,6 +158,15 @@ neetoplanner config set default-project <p>
 names are allowed. Each successful call, including a retry, creates another
 section. Use the returned SID with `tasks create --section`; `--quiet` prints
 only that SID.
+
+`messages` covers a project's message boards, whose messages people may call
+write-ups. `messages create` posts on the project's oldest board unless `--board`
+names another, and notifies project members. Retries post duplicates. `--body`
+and `--body-file` (`-` for standard input) take HTML. On `messages update` the new
+body replaces the whole body and needs `--updated-at`, the `updated_at` of the copy
+you edited, from `messages show`. If the message changed since, the update fails;
+show it again and redo the edit. Only the author and project admins can update a
+message.
 
 `--project` takes a project SID, resolved as: `--project` flag, then
 `NEETOPLANNER_PROJECT`, then the per-subdomain default from

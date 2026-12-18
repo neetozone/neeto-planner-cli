@@ -49,6 +49,12 @@ func TestCommandTree_CoversEpicEndpoints(t *testing.T) {
 		{"tasks", "create"},
 		{"tasks", "update"},
 		{"tasks", "done"},
+		{"messages", "list"},
+		{"messages", "show"},
+		{"messages", "create"},
+		{"messages", "update"},
+		{"messages", "comments", "list"},
+		{"messages", "comments", "create"},
 		{"config", "set"},
 	}
 
