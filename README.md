@@ -4,7 +4,8 @@ A command-line interface for NeetoPlanner. Manage projects, sections and tasks, 
 
 > **Status:** `login`, `logout`, `whoami`, `doctor`, `version`, `commands`,
 > `completion` and `setup` work. `projects list`, `sections list`, `sections show`,
-> `sections create`, and `tasks list/show/create/update/done` use the external API.
+> `sections create`, `tasks list/show/create/update/done`,
+> `messages list/show/create/update` and `messages comments list/create` use the external API.
 
 ## Command reference
 
@@ -17,6 +18,12 @@ neetoplanner tasks show <id>
 neetoplanner tasks create "Ship it" [--project <p>] [--section <s>]
 neetoplanner tasks update <id> [--title ...]
 neetoplanner tasks done <id>
+neetoplanner messages list [--project <p>] [--board <b>]
+neetoplanner messages show <sid>
+neetoplanner messages create "Release notes" --body-file notes.html [--board <b>]
+neetoplanner messages update <sid> [--title ...] [--body ...]
+neetoplanner messages comments list <message-sid>
+neetoplanner messages comments create <message-sid> "Great work"
 neetoplanner config set default-project <p>
 ```
 
@@ -32,6 +39,13 @@ NeetoPlanner's rename of lists to sections. Scripts that call
 `sections create` adds a section (board column) to an active project and returns its
 SID and name. Duplicate names are allowed. Each successful call, including a retry,
 creates another section. Use the returned SID with `tasks create --section`.
+
+`messages` covers a project's message boards, whose messages people may call
+write-ups. `messages create` posts on the project's oldest board unless `--board`
+names another, and notifies project members. Retries post duplicates. `--body`
+and `--body-file` (`-` for standard input) take HTML. On `messages update` the new
+body replaces the whole body, and only the author and project admins can update a
+message.
 
 `--project` accepts a project SID. Commands resolve it in this order:
 the `--project` flag, then `NEETOPLANNER_PROJECT`, then the default saved per
