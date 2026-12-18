@@ -21,7 +21,7 @@ neetoplanner tasks done <id>
 neetoplanner messages list [--project <p>] [--board <b>]
 neetoplanner messages show <sid>
 neetoplanner messages create "Release notes" --body-file notes.html [--board <b>]
-neetoplanner messages update <sid> [--title ...] [--body ...]
+neetoplanner messages update <sid> [--title ...] [--body ... --updated-at <t>]
 neetoplanner messages comments list <message-sid>
 neetoplanner messages comments create <message-sid> "Great work"
 neetoplanner config set default-project <p>
@@ -44,7 +44,9 @@ creates another section. Use the returned SID with `tasks create --section`.
 write-ups. `messages create` posts on the project's oldest board unless `--board`
 names another, and notifies project members. Retries post duplicates. `--body`
 and `--body-file` (`-` for standard input) take HTML. On `messages update` the new
-body replaces the whole body, and only the author and project admins can update a
+body replaces the whole body and needs `--updated-at`, the `updated_at` of the copy
+you edited, from `messages show`. If the message changed since, the update fails;
+show it again and redo the edit. Only the author and project admins can update a
 message.
 
 `--project` accepts a project SID. Commands resolve it in this order:

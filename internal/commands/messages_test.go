@@ -33,7 +33,7 @@ func TestMessages_SendTheExpectedRequests(t *testing.T) {
 		{"create from a file", "create", []string{"News", "--body-file", bodyFile}, http.MethodPost, "", "", `{"message":{"title":"News","body":"<p>From file</p>"}}`, messageResponse},
 		{"create from standard input", "create", []string{"News", "--body-file", "-"}, http.MethodPost, "", "", `{"message":{"title":"News","body":"<p>From stdin</p>"}}`, messageResponse},
 		{"update the title only", "update", []string{"message-sid", "--title", "Renamed"}, http.MethodPut, "/message-sid", "", `{"message":{"title":"Renamed"}}`, messageResponse},
-		{"update the body from a file", "update", []string{"message-sid", "--body-file", bodyFile}, http.MethodPut, "/message-sid", "", `{"message":{"body":"<p>From file</p>"}}`, messageResponse},
+		{"update the body from a file", "update", []string{"message-sid", "--body-file", bodyFile, "--updated-at", "2026-12-18T07:17:57.430Z"}, http.MethodPut, "/message-sid", "", `{"message":{"body":"<p>From file</p>","updated_at":"2026-12-18T07:17:57.430Z"}}`, messageResponse},
 		{"list comments", "comments", []string{"list", "message-sid"}, http.MethodGet, "/message-sid/comments", "", "", `{"comments":[{"id":"comment-id","content":"Nice"}]}`},
 		{"create a comment", "comments", []string{"create", "message-sid", "Nice"}, http.MethodPost, "/message-sid/comments", "", `{"comment":{"content":"Nice"}}`, `{"id":"comment-id","content":"Nice"}`},
 	}
@@ -87,7 +87,10 @@ func TestMessages_RejectInvalidArgumentsBeforeRequest(t *testing.T) {
 		{"create", []string{"News"}, "at least one of the flags in the group [body body-file] is required"},
 		{"create", []string{"News", "--body", "Hi", "--body-file", "notes.html"}, "none of the others can be"},
 		{"create", []string{"News", "--body-file", "missing.html"}, "Could not read the body"},
+		{"create", []string{"News", "--body-file", ""}, "--body-file needs a file path"},
 		{"update", []string{"message-sid"}, "No fields to update"},
+		{"update", []string{"message-sid", "--body-file", ""}, "--body-file needs a file path"},
+		{"update", []string{"message-sid", "--body", "Hi"}, "Pass --updated-at"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.command+" "+strings.Join(tt.args, " "), func(t *testing.T) {

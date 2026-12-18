@@ -113,7 +113,7 @@ var messagesCreateCmd = &cobra.Command{
 var messagesUpdateCmd = &cobra.Command{
 	Use:   "update <sid>",
 	Short: "Update a message's title or body",
-	Long:  "Update a message's title or body. Only its author and project admins can update it. The new body replaces the whole body.",
+	Long:  "Update a message's title or body. Only its author and project admins can update it. The new body replaces the whole body, so pass the updated_at of the copy you edited with --updated-at. The update fails if the message changed since.",
 	Args:  cobra.ExactArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		projectSid, err := resolveProject(cmd)
@@ -129,9 +129,15 @@ var messagesUpdateCmd = &cobra.Command{
 			if message["body"], err = messageBody(cmd); err != nil {
 				return err
 			}
+			if updatedAt, _ := cmd.Flags().GetString("updated-at"); updatedAt == "" {
+				return fmt.Errorf("Pass --updated-at with the updated_at from 'neetoplanner messages show %s --json' to replace the body.", args[0])
+			}
 		}
 		if len(message) == 0 {
 			return fmt.Errorf("No fields to update. Pass --title, --body, or --body-file.")
+		}
+		if updatedAt, _ := cmd.Flags().GetString("updated-at"); updatedAt != "" {
+			message["updated_at"] = updatedAt
 		}
 
 		c, err := getClient(cmd)
@@ -221,6 +227,9 @@ func messageBreadcrumbs(projectSid, messageSid string) []output.Breadcrumb {
 
 func messageBody(cmd *cobra.Command) (string, error) {
 	path, _ := cmd.Flags().GetString("body-file")
+	if path == "" && cmd.Flags().Changed("body-file") {
+		return "", fmt.Errorf("--body-file needs a file path, or - for standard input.")
+	}
 	if path == "" {
 		return cmd.Flags().GetString("body")
 	}
@@ -260,6 +269,7 @@ func init() {
 	addProjectFlag(messagesUpdateCmd)
 	messagesUpdateCmd.Flags().String("title", "", "New title")
 	addMessageBodyFlags(messagesUpdateCmd)
+	messagesUpdateCmd.Flags().String("updated-at", "", "The updated_at of the copy you edited, from messages show; required with a new body")
 
 	addProjectFlag(messageCommentsListCmd)
 	addPaginationFlags(messageCommentsListCmd)
