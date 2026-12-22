@@ -5,12 +5,14 @@ A command-line interface for NeetoPlanner. Manage projects, sections and tasks, 
 > **Status:** `login`, `logout`, `whoami`, `doctor`, `version`, `commands`,
 > `completion` and `setup` work. `projects list`, `sections list`, `sections show`,
 > `sections create`, `tasks list/show/create/update/done`,
-> `messages list/show/create/update` and `messages comments list/create` use the external API.
+> `messages list/show/create/update`, `messages comments list/create`, and
+> `activities list` use the external API.
 
 ## Command reference
 
 ```
 neetoplanner projects list
+neetoplanner activities list [--project <sid> ...] [--member-email <email> ...]
 neetoplanner sections list [--project <p>]
 neetoplanner sections create "Backlog" [--project <p>]
 neetoplanner tasks list [--project <p>]
@@ -52,6 +54,48 @@ message.
 `--project` accepts a project SID. Commands resolve it in this order:
 the `--project` flag, then `NEETOPLANNER_PROJECT`, then the default saved per
 subdomain by `neetoplanner config set default-project`.
+
+### Activities
+
+`activities list` is read-only and uses your signed-in CLI session. Run
+`neetoplanner login` first; if signed in to more than one workspace, pass
+`--subdomain <name>`. Workspace API keys are not accepted. Omit `--project`
+for the workspace feed: this command ignores `NEETOPLANNER_PROJECT` and the
+saved default project. Repeat `--project` or `--member-email` to match any
+of the given project SIDs or actor emails, respectively. `--involving-me`
+limits results to tasks you created, are assigned to, or actively follow,
+plus events that assigned you to a task.
+
+Use `--from` and `--to` with `YYYY-MM-DD` dates in your profile time zone or
+with exact ISO 8601 timestamps that include `Z` or an offset. Do not mix
+formats. A `--to` date includes the whole day in your profile time zone.
+For timestamps, `--from` is inclusive and `--to` is exclusive. Paginate with
+`--page` and `--page-size`; the API caps pages at 100 entries.
+
+`--kind all` (the default) lists general activity. `mentions` and `reactions`
+default to unread; `completed` means read mentions and reactions, not
+completed tasks. Use `--status read` or `--status unread` to select read
+state. Use `--kind mentions --status any` for both read and unread mentions;
+`any` is only for mentions and `completed` cannot be combined with `unread`.
+Clicking an item without noting it does not make it read. With `--task
+<numeric-handle>`, pass exactly one explicit `--project` and omit `--kind`
+or use `--kind all` to see task-page history. Task renames appear in that
+history, not in the workspace feed.
+
+The default terminal table shows the time (UTC), actor, action, and task
+handle and name or message title. Use `--verbose` in the terminal or `--json`
+for the change details the API returns, including authorized comment links,
+linked PRs and trashed tasks.
+JSON and TOON retain pagination metadata, including `page_size_capped`
+when the requested size was reduced. `total_count` and `page` are aliases
+for `total_records` and `current_page_number`.
+
+```bash
+neetoplanner activities list --kind mentions --status any
+neetoplanner activities list --involving-me \
+  --from 2026-03-08T12:00:00-04:00 --to 2026-03-08T17:00:00Z --json
+neetoplanner activities list --project <project-sid> --task 42 --status unread --verbose
+```
 
 <!-- neeto-cli-commons:installation:start -->
 ## Installation
