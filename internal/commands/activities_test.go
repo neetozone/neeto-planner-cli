@@ -48,15 +48,6 @@ func TestActivitiesList_UsesSignedInClientAndForwardsFilters(t *testing.T) {
 			},
 		},
 		{
-			name: "all mentions involving me within a timestamp window",
-			args: []string{"--kind", "mentions", "--status", "any", "--involving-me",
-				"--from", "2028-02-01T09:00:00+05:30", "--to", "2028-02-01T08:30:00Z"},
-			want: url.Values{
-				"kind": {"mentions"}, "status": {"any"}, "involving_me": {"true"},
-				"from": {"2028-02-01T09:00:00+05:30"}, "to": {"2028-02-01T08:30:00Z"},
-			},
-		},
-		{
 			name: "a single timestamp bound and explicit false involvement",
 			args: []string{"--to", "2028-02-01T08:30+0000", "--involving-me=false"},
 			want: url.Values{"to": {"2028-02-01T08:30+0000"}, "involving_me": {"false"}},
@@ -104,6 +95,32 @@ func TestActivitiesList_UsesSignedInClientAndForwardsFilters(t *testing.T) {
 				t.Errorf("unexpected list envelope: %s", out)
 			}
 		})
+	}
+}
+
+func TestActivitiesList_SummaryWindow(t *testing.T) {
+	args := []string{"--quiet", "--kind", "mentions", "--status", "any", "--involving-me",
+		"--from", "2028-02-01T09:00:00+05:30", "--to", "2028-02-01T08:30:00Z"}
+	wantQuery := url.Values{
+		"kind": {"mentions"}, "status": {"any"}, "involving_me": {"true"},
+		"from": {"2028-02-01T09:00:00+05:30"}, "to": {"2028-02-01T08:30:00Z"},
+	}
+	const activities = `[{"id":"event-1","kind":"mention","details":{"comment":{"text":"Ready for review","url":"https://acme.example/projects/one/tasks/42?commentId=comment-1"}}}]`
+	out, err := runActivitiesList(t, args, func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet || r.URL.Path != "/api/external/v1/activities" {
+			t.Errorf("unexpected request: %s %s", r.Method, r.URL.Path)
+		}
+		if got := r.URL.Query(); !reflect.DeepEqual(got, wantQuery) {
+			t.Errorf("query = %v, want %v", got, wantQuery)
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"activities":` + activities + `,"pagination":{"page":1}}`))
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := strings.TrimSpace(out.String()); got != activities {
+		t.Errorf("quiet output = %q, want %s", got, activities)
 	}
 }
 
