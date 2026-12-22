@@ -10,6 +10,7 @@ import (
 	"os/exec"
 	"reflect"
 	"runtime"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -48,8 +49,15 @@ const activityTableResponse = `{"activities":[
 	{"id":"event-3","kind":"general","created_at":"2026-12-22T12:30:00Z","actor":null,
 	 "action":"activities.task.created","target":null},
 	{"id":"event-4","kind":"general","created_at":"2026-12-22T12:00:00Z","actor":{"name":"An unusually long actor name"},
-	 "action":"activities.task.updated.custom_field","target":{"type":"task","handle":211,"name":"A task name much longer than the table cell"}}
-],"pagination":{"page":1,"total_pages":1,"total_count":4,"page_size":100,"page_size_capped":true}}`
+	 "action":"activities.task.updated.custom_field","target":{"type":"task","handle":211,"name":"A task name much longer than the table cell"}},
+	{"id":"event-5","kind":"general","action":"activities.pull_request",
+	 "target":{"type":"task","handle":12,"name":"Publish"},"details":{"pull_request":{"state":"opened"}}},
+	{"id":"event-6","kind":"general","action":"activities.pull_request",
+	 "target":{"type":"task","handle":12,"name":"Publish"},"details":{"pull_request":{"state":"merged"}}},
+	{"id":"event-7","kind":"general","action":"activities.pull_request",
+	 "target":{"type":"task","handle":12,"name":"Publish"},"details":{"pull_request":{"state":"reopened"}}},
+	{"id":"event-8","kind":"general","action":"activities.pull_request","target":null,"details":null}
+],"pagination":{"page":1,"total_pages":1,"total_count":8,"page_size":100,"page_size_capped":true}}`
 
 func TestActivitiesList_DefaultTable(t *testing.T) {
 	const terminalMode = "NEETOPLANNER_TEST_ACTIVITIES_TERMINAL"
@@ -75,7 +83,7 @@ func TestActivitiesList_DefaultTable(t *testing.T) {
 		}
 		return
 	}
-	// Run the real command in an 80-column terminal. The Linux util-linux script
+	// Run the real command in a terminal. The Linux util-linux script
 	// arguments differ from BSD script; machine-output tests don't require it.
 	if runtime.GOOS != "linux" {
 		t.Skip("requires util-linux script to allocate a terminal")
@@ -88,30 +96,46 @@ func TestActivitiesList_DefaultTable(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, mode := range []string{"default", "uncapped", "verbose"} {
-		t.Run(mode, func(t *testing.T) {
+	for _, tt := range []struct {
+		name  string
+		mode  string
+		width int
+	}{
+		{"default", "default", 80},
+		{"wide", "default", 140},
+		{"uncapped", "uncapped", 80},
+		{"verbose", "verbose", 80},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
 			cmd := exec.CommandContext(t.Context(), script, "-qec",
-				`stty cols 80 rows 24 && exec "$NEETOPLANNER_TEST_BINARY" -test.run '^TestActivitiesList_DefaultTable$'`, "/dev/null")
-			cmd.Env = append(os.Environ(), "NEETOPLANNER_TEST_BINARY="+binary, terminalMode+"="+mode)
+				`stty cols "$NEETOPLANNER_TEST_COLUMNS" rows 24 && exec "$NEETOPLANNER_TEST_BINARY" -test.run '^TestActivitiesList_DefaultTable$'`, "/dev/null")
+			cmd.Env = append(os.Environ(), "NEETOPLANNER_TEST_BINARY="+binary, terminalMode+"="+tt.mode, "NEETOPLANNER_TEST_COLUMNS="+strconv.Itoa(tt.width))
 			output, err := cmd.CombinedOutput()
 			if err != nil {
 				t.Fatalf("run in terminal: %v\n%s", err, output)
 			}
 			got := string(output)
-			if capped := strings.Contains(got, "Page size capped at 100."); capped != (mode != "uncapped") {
-				t.Errorf("unexpected page cap notice (mode %s):\n%s", mode, got)
+			if capped := strings.Contains(got, "Page size capped at 100."); capped != (tt.mode != "uncapped") {
+				t.Errorf("unexpected page cap notice (mode %s):\n%s", tt.mode, got)
 			}
-			if mode == "verbose" {
+			if tt.mode == "verbose" {
 				if !strings.Contains(got, "event-1") || !strings.Contains(got, "activities.task.updated.completed") {
 					t.Fatalf("verbose output lost raw activity fields:\n%s", got)
 				}
 				return
 			}
-			for _, row := range []string{
+			rows := []string{
 				"TIME ACTOR ACTION TARGET", "2026-12-22 18:49Z Avery Chan task reopened #42 Ship the CLI",
-				"2026-12-22 18:00Z Blake message created Launch notes", "2026-12-22 12:30Z - task created -", "#211 A task name",
-				"Page 1 of 1 (4 total records)",
-			} {
+				"2026-12-22 18:00Z Blake message created Launch notes", "2026-12-22 12:30Z - task created -",
+				"pull request opened #12 Publish", "pull request merged #12 Publish", "pull request reopened #12 Publish",
+				"- - pull request -", "Page 1 of 1 (8 total records)",
+			}
+			if tt.width > 80 {
+				rows = append(rows, "An unusually long actor name task updated custom field #211 A task name much longer than the table cell")
+			} else {
+				rows = append(rows, "#211 A task nam...")
+			}
+			for _, row := range rows {
 				if !strings.Contains(strings.Join(strings.Fields(got), " "), row) {
 					t.Errorf("missing %q from terminal output:\n%s", row, got)
 				}
@@ -119,8 +143,8 @@ func TestActivitiesList_DefaultTable(t *testing.T) {
 			_, table, _ := strings.Cut(got, "TIME")
 			table, _, _ = strings.Cut("TIME"+table, "\r\n\r\n")
 			for _, line := range strings.Split(table, "\n") {
-				if len([]rune(strings.TrimSuffix(line, "\r"))) > 80 {
-					t.Errorf("table line exceeds 80 columns: %q", line)
+				if len([]rune(strings.TrimSuffix(line, "\r"))) > tt.width {
+					t.Errorf("table line exceeds %d columns: %q", tt.width, line)
 				}
 			}
 		})

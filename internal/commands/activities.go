@@ -154,6 +154,18 @@ type activityTableEntry struct {
 		Handle int64  `json:"handle"`
 		Name   string `json:"name"`
 	} `json:"target"`
+	Details struct {
+		PullRequest struct {
+			State string `json:"state"`
+		} `json:"pull_request"`
+	} `json:"details"`
+}
+
+func (entry activityTableEntry) pullRequestState() string {
+	if entry.Action == "activities.pull_request" {
+		return entry.Details.PullRequest.State
+	}
+	return ""
 }
 
 func (entry activityTableEntry) summary() map[string]string {
@@ -169,6 +181,9 @@ func (entry activityTableEntry) summary() map[string]string {
 	if entry.CompletionChange != "" {
 		action = strings.Replace(action, "updated.completed", entry.CompletionChange, 1)
 	}
+	if state := entry.pullRequestState(); state != "" {
+		action += " " + state
+	}
 	action = strings.NewReplacer(".", " ", "_", " ").Replace(action)
 
 	target := entry.Target.Name
@@ -176,11 +191,7 @@ func (entry activityTableEntry) summary() map[string]string {
 		target = fmt.Sprintf("#%d %s", entry.Target.Handle, target)
 	}
 
-	// Four cells and the shared printer's three 3-column gaps fit at 80 columns.
-	return map[string]string{
-		"time": activityPreview(when, 17), "actor": activityPreview(actor, 15),
-		"action": activityPreview(action, 18), "target": activityPreview(target, 21),
-	}
+	return map[string]string{"time": when, "actor": actor, "action": action, "target": target}
 }
 
 func activityPreview(value string, limit int) string {
@@ -188,7 +199,7 @@ func activityPreview(value string, limit int) string {
 	if value == "" {
 		return "-"
 	}
-	if runes := []rune(value); len(runes) > limit {
+	if runes := []rune(value); limit > 0 && len(runes) > limit {
 		return string(runes[:limit-3]) + "..."
 	}
 	return value
@@ -202,9 +213,26 @@ func printActivitiesTable(printer output.Printer, data jsontext.Value) bool {
 	if err := json.Unmarshal(data, &result); err != nil || len(result.Activities) == 0 {
 		return false
 	}
+	// Keep the compact column budget at 80 columns and below. In wider terminals,
+	// let the shared printer size the columns based on their contents.
+	var limits map[string]int
+	if output.TerminalWidth() <= 80 {
+		limits = map[string]int{"time": 17, "actor": 15, "action": 18, "target": 21}
+		for _, entry := range result.Activities {
+			if state := entry.pullRequestState(); state != "" {
+				limits["action"] = max(limits["action"], min(len("pull request ")+len(state), 21))
+			}
+		}
+		// Borrow room from the target so the pull request state stays visible.
+		limits["target"] -= limits["action"] - 18
+	}
 	rows := make([]map[string]string, 0, len(result.Activities))
 	for _, entry := range result.Activities {
-		rows = append(rows, entry.summary())
+		row := entry.summary()
+		for column, value := range row {
+			row[column] = activityPreview(value, limits[column])
+		}
+		rows = append(rows, row)
 	}
 	items, err := json.Marshal(rows)
 	if err != nil {
