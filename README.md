@@ -5,12 +5,14 @@ A command-line interface for NeetoPlanner. Manage projects, sections and tasks, 
 > **Status:** `login`, `logout`, `whoami`, `doctor`, `version`, `commands`,
 > `completion` and `setup` work. `projects list`, `sections list`, `sections show`,
 > `sections create`, `tasks list/show/create/update/done`,
-> `messages list/show/create/update` and `messages comments list/create` use the external API.
+> `messages list/show/create/update`, `messages comments list/create`, and
+> `activities list` use the external API.
 
 ## Command reference
 
 ```
 neetoplanner projects list
+neetoplanner activities list [--project <sid> ...] [--member-email <email> ...]
 neetoplanner sections list [--project <p>]
 neetoplanner sections create "Backlog" [--project <p>]
 neetoplanner tasks list [--project <p>]
@@ -52,6 +54,30 @@ message.
 `--project` accepts a project SID. Commands resolve it in this order:
 the `--project` flag, then `NEETOPLANNER_PROJECT`, then the default saved per
 subdomain by `neetoplanner config set default-project`.
+
+### Activities
+
+`activities list` is read-only and uses your signed-in CLI session. Run
+`neetoplanner login` first; if signed in to more than one workspace, pass
+`--subdomain <name>`. Workspace API keys are not accepted. Omit `--project`
+for the workspace feed: this command ignores `NEETOPLANNER_PROJECT` and the
+saved default project. Repeat `--project` or `--member-email` to match any
+of the given project SIDs or actor emails, respectively. Combine filters
+with `--from` and `--to` (YYYY-MM-DD in your time zone), and paginate with
+`--page` and `--page-size`.
+
+`--kind all` (the default) lists general activity. `mentions` and `reactions`
+default to unread; `completed` means read mentions and reactions, not
+completed tasks. Use `--status read` or `--status unread` to select read
+state, but `completed` cannot be combined with `unread`. Clicking an item
+without noting it does not make it read. With `--task <numeric-handle>`,
+pass exactly one explicit `--project` and omit `--kind` or use `--kind all`
+to see task-page history.
+
+```bash
+neetoplanner activities list --kind mentions --status read
+neetoplanner activities list --project <project-sid> --task 42 --status unread
+```
 
 <!-- neeto-cli-commons:installation:start -->
 ## Installation

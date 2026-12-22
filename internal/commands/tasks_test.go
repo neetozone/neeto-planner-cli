@@ -31,7 +31,7 @@ func testTasksCommand(t *testing.T, command string, handler http.HandlerFunc) (*
 
 func testResourceCommand(t *testing.T, resource, command string, handler http.HandlerFunc) (*cobra.Command, *bytes.Buffer) {
 	t.Helper()
-	root := testRoot(t)
+	root, out := testAuthenticatedRoot(t)
 	cmd := findCommand(root, resource, command)
 	resetFlags := func() {
 		cmd.Flags().VisitAll(func(flag *pflag.Flag) {
@@ -50,6 +50,21 @@ func testResourceCommand(t *testing.T, resource, command string, handler http.Ha
 	resetFlags()
 	t.Cleanup(resetFlags)
 
+	previousTransport := http.DefaultTransport
+	http.DefaultTransport = tasksTransport(func(request *http.Request) (*http.Response, error) {
+		response := httptest.NewRecorder()
+		handler.ServeHTTP(response, request)
+		return response.Result(), nil
+	})
+	t.Cleanup(func() { http.DefaultTransport = previousTransport })
+	t.Setenv("NEETOPLANNER_BASE_URL", "https://acme.neetoplanner.test")
+	return root, out
+}
+
+func testAuthenticatedRoot(t *testing.T) (*cobra.Command, *bytes.Buffer) {
+	t.Helper()
+	root := testRoot(t)
+
 	userHome, err := os.UserHomeDir()
 	if err != nil {
 		t.Fatal(err)
@@ -66,14 +81,6 @@ func testResourceCommand(t *testing.T, resource, command string, handler http.Ha
 		t.Fatal(err)
 	}
 
-	previousTransport := http.DefaultTransport
-	http.DefaultTransport = tasksTransport(func(request *http.Request) (*http.Response, error) {
-		response := httptest.NewRecorder()
-		handler.ServeHTTP(response, request)
-		return response.Result(), nil
-	})
-	t.Cleanup(func() { http.DefaultTransport = previousTransport })
-	t.Setenv("NEETOPLANNER_BASE_URL", "https://acme.neetoplanner.test")
 	t.Setenv(projectEnvVar, "")
 	var out bytes.Buffer
 	app.Printer.Out = &out

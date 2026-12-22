@@ -132,11 +132,13 @@ stderr. Common errors the agent should expect:
 `projects list`, `sections list`, `sections show`, `sections create`,
 `tasks list`, `tasks show`, `tasks create`, `tasks update`, `tasks done`,
 `messages list`, `messages show`, `messages create`, `messages update`,
-`messages comments list` and `messages comments create` call the API. `config set default-project` only changes the local per-subdomain
+`messages comments list`, `messages comments create`, and `activities list`
+call the API. `config set default-project` only changes the local per-subdomain
 config.
 
 ```
 neetoplanner projects list
+neetoplanner activities list [--project <sid> ...] [--member-email <email> ...]
 neetoplanner sections list [--project <p>]
 neetoplanner sections show <sid> [--project <p>]
 neetoplanner sections create "Backlog" [--project <p>]
@@ -171,5 +173,29 @@ message.
 `--project` takes a project SID, resolved as: `--project` flag, then
 `NEETOPLANNER_PROJECT`, then the per-subdomain default from
 `neetoplanner config set default-project`.
+
+### Activities
+
+`activities list` is read-only and uses your signed-in CLI session. Run
+`neetoplanner login` first; if signed in to more than one workspace, pass
+`--subdomain <name>`. Workspace API keys are not accepted. Omit `--project`
+for the workspace feed: this command ignores `NEETOPLANNER_PROJECT` and the
+saved default project. Repeat `--project` or `--member-email` to match any
+of the given project SIDs or actor emails, respectively. Combine filters
+with `--from` and `--to` (YYYY-MM-DD in your time zone), and paginate with
+`--page` and `--page-size`.
+
+`--kind all` (the default) lists general activity. `mentions` and `reactions`
+default to unread; `completed` means read mentions and reactions, not
+completed tasks. Use `--status read` or `--status unread` to select read
+state, but `completed` cannot be combined with `unread`. Clicking an item
+without noting it does not make it read. With `--task <numeric-handle>`,
+pass exactly one explicit `--project` and omit `--kind` or use `--kind all`
+to see task-page history.
+
+```bash
+neetoplanner activities list --kind mentions --status read
+neetoplanner activities list --project <project-sid> --task 42 --status unread
+```
 
 Run `neetoplanner commands` for the current machine-readable catalog.
