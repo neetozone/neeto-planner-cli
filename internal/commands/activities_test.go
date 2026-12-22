@@ -48,6 +48,20 @@ func TestActivitiesList_UsesSignedInClientAndForwardsFilters(t *testing.T) {
 			},
 		},
 		{
+			name: "all mentions involving me within a timestamp window",
+			args: []string{"--kind", "mentions", "--status", "any", "--involving-me",
+				"--from", "2028-02-01T09:00:00+05:30", "--to", "2028-02-01T08:30:00Z"},
+			want: url.Values{
+				"kind": {"mentions"}, "status": {"any"}, "involving_me": {"true"},
+				"from": {"2028-02-01T09:00:00+05:30"}, "to": {"2028-02-01T08:30:00Z"},
+			},
+		},
+		{
+			name: "a single timestamp bound and explicit false involvement",
+			args: []string{"--to", "2028-02-01T08:30+0000", "--involving-me=false"},
+			want: url.Values{"to": {"2028-02-01T08:30+0000"}, "involving_me": {"false"}},
+		},
+		{
 			name: "task history",
 			args: []string{"--task", "42", "--project", "one", "--status", "unread"},
 			want: url.Values{"task_handle": {"42"}, "project_sids[]": {"one"}, "status": {"unread"}},
@@ -126,6 +140,68 @@ func TestActivitiesList_QuietPrintsOnlyActivities(t *testing.T) {
 	}
 }
 
+func TestActivitiesList_PreservesActivityDetailsAndPagination(t *testing.T) {
+	const details = `"target":{"type":"task","handle":42,"name":"Ship it","trashed":true,"url":"https://acme.example/projects/one/trash"},"details":{"pull_request":{"number":11,"state":"merged","url":"https://github.com/example/project/pull/11"}}`
+	const legacyPagination = `{"total_records":101,"total_pages":2,"current_page_number":2,"page_size":100}`
+	const currentPagination = `{"total_records":101,"total_count":101,"total_pages":2,"current_page_number":2,"page":2,"page_size":100,"page_size_capped":true}`
+
+	for _, tt := range []struct {
+		name       string
+		flags      []string
+		pageSize   string
+		pagination string
+	}{
+		{"legacy JSON", []string{"--json", "--page-size", "100"}, "100", legacyPagination},
+		{"current JSON", []string{"--json", "--page-size", "150"}, "150", currentPagination},
+		{"current TOON", []string{"--toon", "--page-size", "150"}, "150", currentPagination},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			out, err := runActivitiesList(t, tt.flags, func(w http.ResponseWriter, r *http.Request) {
+				if got := r.URL.Query().Get("page_size"); got != tt.pageSize {
+					t.Errorf("page_size = %q, want %q", got, tt.pageSize)
+				}
+				w.Header().Set("Content-Type", "application/json")
+				_, _ = w.Write([]byte(`{"activities":[{"id":"activity-id",` + details + `}],"pagination":` + tt.pagination + `}`))
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if tt.flags[0] == "--toon" {
+				for _, field := range []string{"pull_request", "merged", "trashed", "page_size_capped: true", "total_count: 101"} {
+					if !strings.Contains(out.String(), field) {
+						t.Errorf("missing %q from TOON output: %s", field, out)
+					}
+				}
+				return
+			}
+			var result struct {
+				Data []struct {
+					Target struct {
+						Trashed bool `json:"trashed"`
+					} `json:"target"`
+					Details struct {
+						PullRequest struct {
+							Number int `json:"number"`
+						} `json:"pull_request"`
+					} `json:"details"`
+				} `json:"data"`
+				Pagination map[string]any `json:"pagination"`
+			}
+			var wantPagination map[string]any
+			if err := json.Unmarshal([]byte(tt.pagination), &wantPagination); err != nil {
+				t.Fatal(err)
+			}
+			if err := json.Unmarshal(out.Bytes(), &result); err != nil {
+				t.Fatal(err)
+			}
+			if len(result.Data) != 1 || !result.Data[0].Target.Trashed || result.Data[0].Details.PullRequest.Number != 11 ||
+				!reflect.DeepEqual(result.Pagination, wantPagination) {
+				t.Errorf("unexpected list result: %s", out)
+			}
+		})
+	}
+}
+
 func TestActivitiesList_ReturnsAPIValidationErrors(t *testing.T) {
 	tests := []struct {
 		name    string
@@ -138,6 +214,12 @@ func TestActivitiesList_ReturnsAPIValidationErrors(t *testing.T) {
 			args:    []string{"--kind", "completed", "--status", "unread"},
 			want:    url.Values{"kind": {"completed"}, "status": {"unread"}},
 			message: "kind completed cannot be combined with status unread.",
+		},
+		{
+			name:    "a mixed date and time range is not rewritten",
+			args:    []string{"--from", "2028-02-01", "--to", "2028-02-02T00:00:00Z"},
+			want:    url.Values{"from_date": {"2028-02-01"}, "to": {"2028-02-02T00:00:00Z"}},
+			message: "Use from/to or from_date/to_date, not both.",
 		},
 		{
 			name:    "explicit empty filter is not omitted",

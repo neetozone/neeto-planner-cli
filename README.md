@@ -62,21 +62,35 @@ subdomain by `neetoplanner config set default-project`.
 `--subdomain <name>`. Workspace API keys are not accepted. Omit `--project`
 for the workspace feed: this command ignores `NEETOPLANNER_PROJECT` and the
 saved default project. Repeat `--project` or `--member-email` to match any
-of the given project SIDs or actor emails, respectively. Combine filters
-with `--from` and `--to` (YYYY-MM-DD in your time zone), and paginate with
-`--page` and `--page-size`.
+of the given project SIDs or actor emails, respectively. `--involving-me`
+limits results to tasks you created, are assigned to, or actively follow,
+plus events that assigned you to a task.
+
+Use `--from` and `--to` with `YYYY-MM-DD` dates in your profile time zone or
+with exact ISO 8601 timestamps that include `Z` or an offset. Do not mix
+formats. For timestamps, `--from` is inclusive and `--to` is exclusive.
+Paginate with `--page` and `--page-size`; the API caps pages at 100 entries.
 
 `--kind all` (the default) lists general activity. `mentions` and `reactions`
 default to unread; `completed` means read mentions and reactions, not
 completed tasks. Use `--status read` or `--status unread` to select read
-state, but `completed` cannot be combined with `unread`. Clicking an item
-without noting it does not make it read. With `--task <numeric-handle>`,
-pass exactly one explicit `--project` and omit `--kind` or use `--kind all`
-to see task-page history.
+state. Use `--kind mentions --status any` for both read and unread mentions;
+`any` is only for mentions and `completed` cannot be combined with `unread`.
+Clicking an item without noting it does not make it read. With `--task
+<numeric-handle>`, pass exactly one explicit `--project` and omit `--kind`
+or use `--kind all` to see task-page history.
+
+Use `--verbose` in the terminal or `--json` for the change details the API
+returns, including authorized comment links, linked PRs and trashed tasks.
+JSON and TOON retain pagination metadata, including `page_size_capped`
+when the requested size was reduced. `total_count` and `page` are aliases
+for `total_records` and `current_page_number`.
 
 ```bash
-neetoplanner activities list --kind mentions --status read
-neetoplanner activities list --project <project-sid> --task 42 --status unread
+neetoplanner activities list --kind mentions --status any
+neetoplanner activities list --involving-me \
+  --from 2026-03-08T12:00:00-04:00 --to 2026-03-08T17:00:00Z --json
+neetoplanner activities list --project <project-sid> --task 42 --status unread --verbose
 ```
 
 <!-- neeto-cli-commons:installation:start -->
