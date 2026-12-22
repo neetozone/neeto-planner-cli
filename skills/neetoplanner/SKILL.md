@@ -187,8 +187,9 @@ plus events that assigned you to a task.
 
 Use `--from` and `--to` with `YYYY-MM-DD` dates in your profile time zone or
 with exact ISO 8601 timestamps that include `Z` or an offset. Do not mix
-formats. For timestamps, `--from` is inclusive and `--to` is exclusive.
-Paginate with `--page` and `--page-size`; the API caps pages at 100 entries.
+formats. A `--to` date includes the whole day in your profile time zone.
+For timestamps, `--from` is inclusive and `--to` is exclusive. Paginate with
+`--page` and `--page-size`; the API caps pages at 100 entries.
 
 `--kind all` (the default) lists general activity. `mentions` and `reactions`
 default to unread; `completed` means read mentions and reactions, not
@@ -197,10 +198,13 @@ state. Use `--kind mentions --status any` for both read and unread mentions;
 `any` is only for mentions and `completed` cannot be combined with `unread`.
 Clicking an item without noting it does not make it read. With `--task
 <numeric-handle>`, pass exactly one explicit `--project` and omit `--kind`
-or use `--kind all` to see task-page history.
+or use `--kind all` to see task-page history. Task renames appear in that
+history, not in the workspace feed.
 
-Use `--verbose` in the terminal or `--json` for the change details the API
-returns, including authorized comment links, linked PRs and trashed tasks.
+The default terminal table shows the time (UTC), actor, action, and task
+handle and name or message title. Use `--verbose` in the terminal or `--json`
+for the change details the API returns, including authorized comment links,
+linked PRs and trashed tasks.
 JSON and TOON retain pagination metadata, including `page_size_capped`
 when the requested size was reduced. `total_count` and `page` are aliases
 for `total_records` and `current_page_number`.
