@@ -10,8 +10,11 @@ commands:
   - checkout
   - neetoci-version go 1.26
   - export GOTOOLCHAIN=go1.27.5
-  - 'curl -fsSL -H "Authorization: token ${GITHUB_TOKEN}" https://raw.githubusercontent.com/neetozone/neeto-cli-commons/v2.0.1/assets/release.sh -o /tmp/neeto-cli-release.sh'
-  - echo "ad70f319d5390d21a15255f9e460760e8af467d1c268bb904bd0fcaf452953e3  /tmp/neeto-cli-release.sh" | sha256sum -c -
+  - test -n "${GITHUB_ACCESS_TOKEN}" || (echo "GITHUB_ACCESS_TOKEN is required to fetch neeto-cli-commons." >&2; exit 1)
+  - 'curl -fsSL -H "Authorization: Bearer ${GITHUB_ACCESS_TOKEN#x-access-token:}" -H "Accept: application/vnd.github.raw+json" "https://api.github.com/repos/neetozone/neeto-cli-commons/contents/assets/release.sh?ref=v2.0.2" -o /tmp/neeto-cli-release.sh'
+  - 'curl -fsSL -H "Authorization: Bearer ${GITHUB_ACCESS_TOKEN#x-access-token:}" -H "Accept: application/vnd.github.raw+json" "https://api.github.com/repos/neetozone/neeto-cli-commons/contents/assets/mint_github_app_token.sh?ref=v2.0.2" -o /tmp/mint_github_app_token.sh'
+  - echo "eaa8d957b179f6fdb40a2ccebdbba0002be52eb0fba01e88d576655f406bac8d  /tmp/neeto-cli-release.sh" | sha256sum -c -
+  - echo "8abe96cba515b106ab798220adaad2941494cdedd38a04c4652b8694ab40a007  /tmp/mint_github_app_token.sh" | sha256sum -c -
   - bash /tmp/neeto-cli-release.sh
 
 triggers:
