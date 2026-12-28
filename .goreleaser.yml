@@ -1,5 +1,7 @@
 version: 2
 
+project_name: neeto-planner-cli
+
 builds:
   - main: ./cmd/neetoplanner/
     binary: neetoplanner
@@ -36,8 +38,8 @@ brews:
     repository:
       owner: neetozone
       name: homebrew-tap
-      token: "{{ .Env.TAP_GITHUB_TOKEN }}"
-    commit_msg_template: "Brew formula update for {{ .ProjectName }} version {{ .Tag }}"
+    # release.sh pushes the formula, since GoReleaser does not retry when another release pushes first.
+    skip_upload: true
     url_template: "https://downloads.neeto.com/cli/NeetoPlanner/v{{ .Version }}/{{ .ArtifactName }}"
     homepage: "https://neetoplanner.com"
     description: "NeetoPlanner CLI — manage projects, sections and tasks from the terminal"
